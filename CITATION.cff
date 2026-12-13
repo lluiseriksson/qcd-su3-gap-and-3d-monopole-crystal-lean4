@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+title: "The Exact QCD SU(3) Three-Cube Gap 4/3, the Holonomy-Conditioned U(1) Profile, a Sharp Two-Matrix SU(6) Product Transition, and the Exact Three-Dimensional Spectral-Envelope Floor -9/2"
+message: "If you use this work, please cite it using this metadata."
+type: article
+authors:
+  - family-names: Eriksson
+    given-names: Lluis
+    affiliation: Independent Researcher, Östersund, Sweden
+    email: editor@airr.science
+date-released: "2026-12-13"
+identifiers:
+  - type: other
+    value: "ARR-2026-42P4AG8WSV9818ZN"
+repository-code: "https://github.com/lluiseriksson/qcd-su3-gap-and-3d-monopole-crystal-lean4"
+license: MIT

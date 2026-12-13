@@ -1,0 +1,968 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\emergencystretch=2em
+\setlength{\LTpre}{6pt}\setlength{\LTpost}{6pt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{lemma}[proposition]{Lemma}
+\newtheorem{corollary}[proposition]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[proposition]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[proposition]{Remark}
+
+\newcommand{\Tr}{\operatorname{tr}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\newcommand{\adj}{\operatorname{adj}}
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\U}{\mathrm{U}}
+\newcommand{\ip}[2]{[#1,#2]}
+\newcommand{\nrm}[1]{\lVert #1\rVert}
+\newcommand{\Sf}{S_{\mathrm f}}
+\newcommand{\Sh}{S_{\mathrm h}}
+\newcommand{\Rrect}{R_{\mathrm{rect}}}
+\newcommand{\Rchair}{R_{\mathrm{chair}}}
+\newcommand{\Rhex}{R_{\mathrm{hex}}}
+\newcommand{\Splaq}{S_{\mathrm{plaq}}}
+\newcommand{\cU}{\mathcal U}
+\newcommand{\cQ}{\mathcal Q}
+\def\UrlBreaks{\do\.\do\_\do\,\do\:\do\/\do\-}
+\renewcommand{\UrlFont}{\normalfont\ttfamily}
+\newcommand{\lean}{\path}
+\newcommand{\leanline}[1]{\par\smallskip\noindent{\small\normalfont\raggedright\textit{Lean:} #1.\par}}
+
+\title{\Large\bfseries The Exact QCD $\SU(3)$ Three-Cube Gap $4/3$, the Holonomy-Conditioned
+$\U(1)$ Profile, a Sharp Two-Matrix $\SU(6)$ Product Transition, and the Exact Three-Dimensional
+Spectral-Envelope Floor $-9/2$}
+\author{Lluis Eriksson\\[2pt]
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small\texttt{editor@airr.science}\\[2pt]
+\footnotesize Code \& Lean~4 artifacts (MIT, \texttt{v1.0.0}):\\
+\footnotesize\url{https://github.com/lluiseriksson/qcd-su3-gap-and-3d-monopole-crystal-lean4}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We continue the study of the unit three-cube of lattice gauge theory begun in two companion
+preprints, \texttt{ARR-2026-4A9TXTTCS18BWV2A} and \texttt{ARR-2026-211HGS5FG89JF8SQ}. Let $\Sf$
+and $\Sh$ be the normalised Wilson actions of the six faces and of the four skew-hexagon equators
+of a twelve-link cube. We prove four results.
+\textbf{(1)} For the QCD colour group, every $\SU(3)$ cube satisfies $\Sh-2\Sf\le4/3$, with no
+commutation or diagonalisation hypothesis, and equality is attained. This determines
+$M_{\SU(3)}=4/3$, the last of the four exact three-cube constants of $\SU(3)$, and settles the
+$\SU(3)$ case of Open Problem~3 of \texttt{ARR-2026-211HGS5FG89JF8SQ}. The proof uses quadratic
+adjugate identities in dimension three and a sign pigeonhole on three purely imaginary determinants.
+\textbf{(2)} For $\U(1)$ cubes with a prescribed equator word $e^{i\theta}$ we find the exact
+maximum $F(\theta)=\max(0,4s^3+6s-8)$, $s=\cos\frac{\pi-\theta}3$. It vanishes exactly up to a
+unique angle $\theta_*\approx1.6543596$ fixed by $2s^3+3s-4=0$. For odd $N\ge5$ it exceeds $2-2/N$
+at a word of order $N$, so constraints on the word alone cannot settle the odd-rank problem.
+\textbf{(3)} In the two-matrix family $(X^{-1},I,X,U,U,U)$ of $\SU(N)$ cubes, with $X$ and $U$
+not assumed to commute, the sharp product constant equals $4\sqrt{N/2}$ for $N\le5$ and
+exceeds it for $N\ge6$. This holds both in the singular limit $X\to I$ and over all finite steps.
+\textbf{(4)} For every $\U(N)$ field on $(\mathbb Z/L)^D$ with $D\ge3$ and $L\ge7$, the spectral
+envelope defect of \texttt{ARR-2026-4A9TXTTCS18BWV2A} satisfies
+$\Delta_D/|\Lambda|\ge-\frac92\binom D3$. In three dimensions the bound is attained by an explicit
+staggered $\mathbb Z_6$ monopole crystal, which is also a solution of the lattice Yang--Mills
+equations. This refutes the conjecture $\Delta_3\ge0$ (Open Problem~2 of
+\texttt{ARR-2026-4A9TXTTCS18BWV2A}) in $\U(1)$ and in every $\SU(2k)$. A combinatorial sign
+frustration shows that the crystal has no abelian four-dimensional analogue.
+Theorems~1--3 and the scalar floor, periodic-cell crystal combinatorics, and 4D sign frustration of Theorem~4 are machine-checked in a single Lean~4.36.0 project with Mathlib (the periodic-lattice bookkeeping and corner identity of Theorem~4 are proved on paper). Its 300
+audited declarations use only the standard axioms. An independent zero-float verifier recomputes
+every constant and both crystals exactly on $(\mathbb Z/4)^3$ and $(\mathbb Z/8)^3$.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction}
+%======================================================================
+Wilson's lattice action~\cite{Wilson1974} is a sum of plaquette costs $1-\frac1N\Re\Tr\cU_p$.
+Larger loops are controlled by plaquettes only through inequalities. Such inequalities enter
+small-field and admissibility arguments~\cite{Luscher1982,Balaban1985,Balaban1989}, and they
+control the low spectral moments of the covariant lattice Laplacian. The smallest non-planar loops
+of the cubic lattice are the four skew hexagons (``equators'') of a unit $3$-cube.
+The first companion~\cite{EnP1} proved the sharp $\SU(2)$ three-cube inequality. It also gave an
+exact walk decomposition of the spectral moments, which led to an envelope defect $D_d$ (written
+$\Delta_D$ below), and asked whether $\Delta_3\ge0$ holds for all three-dimensional fields (its
+Open Problem~2). The second companion~\cite{EnP2} found the universal ratio
+$\max\Sh/\Sf=8/3$ and the exact $\U(N)$ constants. It also found
+$C(\SU(3))=2\sqrt6$ and $K(\SU(3))=\sqrt2/3$, and high-rank failures of the embedded $\SU(2)$
+constants. It left $\frac43\le M_{\SU(3)}\le\frac32$ open (its Open Problem~3). This paper answers both
+questions and adds two structural results. They explain where the odd-rank and the product
+problems become hard.
+
+\paragraph{Main results.} The objects are defined in Section~\ref{sec:setting}.
+
+\begin{theorem}[QCD $\SU(3)$ gap]\label{thm:qcd}
+Every six-tuple $(a,b,c,d,e,f)\in\SU(3)^6$, and hence every twelve-link $\SU(3)$ unit cube, satisfies
+\[
+\Sh-2\Sf\le\tfrac43 .
+\]
+No commutation or simultaneous diagonalisation is assumed. Equality holds for the six-tuple
+$(\Omega_0,\dots,\Omega_5)$, where $\Omega_j=\operatorname{diag}(e^{ij\pi/3},e^{-ij\pi/3},1)$. Hence
+$M_{\SU(3)}=\frac43$. Together with~\cite{EnP2} this gives all four exact three-cube constants
+of $\SU(3)$:
+\[
+\max\frac{\Sh}{\Sf}=\frac83,\qquad C(\SU(3))=2\sqrt6,\qquad K(\SU(3))=\frac{\sqrt2}{3},\qquad
+M_{\SU(3)}=\frac43 .
+\]
+\end{theorem}
+
+\begin{theorem}[$\U(1)$ holonomy profile]\label{thm:profile}
+Let $0\le\theta\le\pi$ and $s=\cos\frac{\pi-\theta}3$. Over all $(a,b,c,d,e,f)\in\U(1)^6$ with
+equator word $W=a\bar bc\bar de\bar f=e^{i\theta}$,
+\[
+\max\,(\Sh-2\Sf)=F(\theta):=\max\bigl(0,\,4s^3+6s-8\bigr).
+\]
+The cubic $2s^3+3s-4$ has a unique real root $s_*=0.8796148798\ldots$. Put
+$\theta_*=\pi-3\arccos s_*=1.6543596258\ldots$; then $\theta_*\in(\frac\pi2,\frac{2\pi}3)$,
+$F(\theta)=0$ iff $\theta\le\theta_*$, and $F(\theta)>0$ iff $\theta>\theta_*$. For every odd $N\ge5$
+there is a $\U(1)$ six-tuple with $W^N=1$ and $\Sh-2\Sf=F(\pi-\frac\pi N)>2-\frac2N$.
+\end{theorem}
+
+\begin{theorem}[Product transition at $\SU(6)$]\label{thm:singular}
+Let $N\ge2$ and consider the cubes $h(X,U)=(X^{-1},I,X,U,U,U)$ with $X,U\in\SU(N)$.
+\begin{enumerate}
+\item[(a)] For traceless Hermitian $H\ne0$, $U\in\SU(N)$ with $\sigma=N-\Re\Tr U>0$ and
+  $X(t)=\exp(itH)$, without assuming $[H,U]=0$,
+  \[
+  \lim_{t\downarrow0}\frac{2r^2}{P^2}\bigl(h(X(t),U)\bigr)=\frac{\ip{H^2}{I-U}^2}{\nrm H^4\,\sigma}.
+  \]
+  The supremum of the right-hand side over all such $(H,U)$ equals a scalar variational constant
+  $\Phi_N$ (Definition~\ref{def:phi}).
+\item[(b)] $\Phi_N=1$ for $N\in\{2,3,4,5\}$ and $\Phi_N>1$ for every $N\ge6$. In fact
+  $\Phi_N\ge\frac{439174075254}{439117578125}=1.00012866\ldots$ for $N\ge6$.
+\item[(c)] For every $N\ge2$, the supremum over all finite steps $X,U\in\SU(N)$ of the
+  positive-part ratio $\cQ^+$, equal to $2r^2/P^2$ if $r>0$ and to $0$ otherwise, is $\Phi_N$. Consequently, within this non-commuting family, the sharp constant in $R\le C\,N_0N_1N_2$ is
+  exactly $4\sqrt{N/2}$ for $N\le5$ and strictly larger than $4\sqrt{N/2}$ for $N\ge6$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Spectral-envelope floor]\label{thm:envelope}
+\leavevmode
+\begin{enumerate}
+\item[(a)] For $D\ge3$, $L\ge7$, $N\ge1$ and every $\U(N)$ field $\cU$ on $\Lambda=(\mathbb Z/L)^D$
+  with mean plaquette cosine $m$,
+  \[
+  \frac{\Delta_D(\cU)}{|\Lambda|}\ \ge\ \binom D3\Bigl(4(1-m^3)-\min\bigl(8,\,16(1-m)\bigr)\Bigr)\ \ge\
+  -\frac92\binom D3 .
+  \]
+\item[(b)] On $(\mathbb Z/L)^3$, $L$ even, the $\mathbb Z_6$ field of
+  Definition~\ref{def:z6} has every plaquette angle $\pm\frac\pi3$ (so $m=\frac12$). Every edge star
+  contains two plaquettes of angle $+\frac\pi3$ and two of angle $-\frac\pi3$, so it is a solution of
+  the lattice Yang--Mills equations with zero scalar star defect. Every cube equator equals $-1$.
+  For $L\ge4$ it satisfies $\Delta_3/|\Lambda|=-\frac92$, and for $L\ge8$ this value is
+  also the spectral expression of~\cite{EnP1} in the moments $\varpi_4,\varpi_6$. The same holds for
+  its block embedding in every $\SU(2k)$, $k\ge1$. In particular $\Delta_3\ge0$ fails in $\U(1)$
+  and in $\SU(2)$, and the floor in (a) is sharp for $D=3$.
+\item[(c)] A $2$-periodic $\mathbb Z_2$ field (Table~\ref{tab:z2}) has $m=0$, balanced edge stars,
+  all equators $-1$ and $\Delta_3/|\Lambda|=-4$.
+\item[(d)] No $\U(1)$ field on a four-dimensional lattice has all plaquette angles in
+  $\{\pm\frac\pi3\}$ and all cube equators equal to $-1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{lcccc}
+\toprule
+Group & $C$ & $K$ & $\max\Sh/\Sf$ & $M_G=\max(\Sh-2\Sf)$\\
+\midrule
+$\U(N)$, $N\ge1$ \cite{EnP2} & $4\sqrt N$ & $\frac{2}{3\sqrt3}\sqrt N$ & $8/3$ & $2$\\
+$\SU(2)$ \cite{EnP1,EnP2} & $4$ & $\frac{2}{3\sqrt3}$ & $8/3$ & $2$\\
+$\SU(3)$ & $2\sqrt6$ \cite{EnP2} & $\sqrt2/3$ \cite{EnP2} & $8/3$ \cite{EnP2} & $\mathbf{4/3}$ (Thm~\ref{thm:qcd})\\
+$\SU(N)$, odd $N\ge5$ & open & open & $8/3$ & $[2-\frac2N,\,1+\cos\frac\pi N]$, open\\
+\bottomrule
+\end{tabular}
+\caption{Three-cube constants. Only the bold entry is new here. For the product constant $C$,
+Theorem~\ref{thm:singular} identifies the sharp value within the family $h(X,U)$ in every rank.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Scope.} All statements are finite-dimensional: they concern a single cube, or a finite
+periodic lattice. Section~\ref{sec:scope} lists what is not proved, including the unrestricted
+$C(\SU(4))$ and $C(\SU(5))$, odd $M_{\SU(N)}$ for $N\ge5$, and the four-dimensional minimum of
+$\Delta_4$. Nothing here constructs a continuum theory or bears on the Clay Yang--Mills problem.
+
+\paragraph{Verification.} Theorems~1--3 and the scalar floor, periodic-cell crystal combinatorics, and 4D sign frustration of Theorem~4 are formalised in one Lean~4.36.0
+project~\cite{Lean4,Mathlib} (Section~\ref{sec:verification}). The project adds $135$ theorems to
+the $165$ of~\cite{EnP2}, and each of the $300$ audited declarations depends at most on
+\lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. For Theorem~\ref{thm:envelope} Lean
+certifies the scalar floor and the combinatorics of the crystals on their periodic cell. The
+lattice bookkeeping that turns these into values of $\Delta_3$ is a paper proof that combines the
+companions' theorems. It is checked independently by exact computation on full lattices.
+
+%======================================================================
+\section{Setting}\label{sec:setting}
+%======================================================================
+\subsection{Matrices, costs and the six-tuple reduction}
+For $X,Y\in M_N(\mathbb C)$ write $\ip XY=\Re\Tr(XY^*)$ and $\nrm X^2=\ip XX$ (Frobenius). For
+unitaries $x,y$ the \emph{raw cost} is $\kappa(x,y)=N-\ip xy=\frac12\nrm{x-y}^2\in[0,2N]$; the
+\emph{normalised cost} is $\kappa/N$, the Wilson plaquette cost. As in~\cite{EnP2}, a twelve-link cube
+is encoded by the holonomies $h=(a,b,c,d,e,f)$ of the six shortest paths between two antipodal
+vertices, in cyclic order. Consecutive paths differ by a face, opposite paths by an equator, and the
+fourth equator is conjugate to the word $W=ab^*cd^*ef^*$. The raw face and equator actions are
+\begin{gather*}
+f_0=\kappa(a,b)+\kappa(b,c)+\kappa(c,d)+\kappa(d,e)+\kappa(e,f)+\kappa(f,a),\\
+h_0=\kappa(a,d)+\kappa(b,e)+\kappa(c,f)+\bigl(N-\Re\Tr W\bigr),
+\end{gather*}
+and $\Sf=f_0/N$, $\Sh=h_0/N$. Conversely every six-tuple in $\SU(N)^6$ comes from an $\SU(N)$ cube
+(\lean{Sun.Cube.faces}, \lean{Sun.Cube.equators}, \lean{Sun.Cube.hex_realize},
+\lean{Sun.Cube.realize_SU}). Further,
+\begin{gather*}
+z=a-b+c-d+e-f,\qquad r=2(N-\Re\Tr W)-\nrm z^2,\\
+q=\nrm{u_1-u_2}^2+\nrm{u_2-u_3}^2+\nrm{u_3-u_1}^2,
+\end{gather*}
+with $u_1=a+d$, $u_2=b+e$, $u_3=c+f$, and $n_0^2=\kappa(a,b)+\kappa(d,e)$,
+$n_1^2=\kappa(b,c)+\kappa(e,f)$, $n_2^2=\kappa(c,d)+\kappa(f,a)$, $P=4n_0n_1n_2$. The normalised
+quantities are $R=r/N$ and $N_i=n_i/\sqrt N$. The constants of~\cite{EnP2} are the least
+$C(G),K(G)\ge0$ with $R\le C\,N_0N_1N_2$ and $\Sh-2\Sf\le K\Sf^{3/2}$ for all $G$ cubes, and
+$M_G=\sup(\Sh-2\Sf)$.
+
+\begin{lemma}[Facts from~\cite{EnP2}]\label{lem:facts}
+For $h\in\U(N)^6$: (i) $4f_0-2h_0=q-r$ and
+$\kappa(a,d)+\kappa(b,e)+\kappa(c,f)=2f_0-\frac12(q+\nrm z^2)$; (ii) $3h_0\le8f_0$; (iii) the
+rotation $(a,\dots,f)\mapsto(c,d,e,f,a,b)$ and the re-poling
+$(a,\dots,f)\mapsto(c,ab^*c,a,f,fe^*d,d)$ preserve $f_0$ and $h_0$ and permute the four equator
+costs; (iv) for odd $N$ and $V\in\SU(N)$, $N-\Re\Tr V\le N(1+\cos\frac\pi N)$.
+\leanline{\lean{Sun.Hex.p1}, \lean{Sun.Hex.linear}, \lean{Sun.Hex.rot_Sh}, \lean{Sun.Hex.repole_actions}, \lean{Sun.odd_trace}}
+\end{lemma}
+
+We also recall the centred-polygon bound of~\cite{EnP2}: if $\varkappa_1,\dots,\varkappa_N\in\mathbb C$ sum to
+zero, then $\sum_i|\varkappa_i|^4\le\frac{N^2-3N+3}{N(N-1)}\bigl(\sum_i|\varkappa_i|^2\bigr)^2$. For real
+$\varkappa_i$ this is the sharp upper bound $N-2+\frac1{N-1}$ on the sample kurtosis of
+Wilkins~\cite{Wilkins1944} and Dal\'en~\cite{Dalen1987}. Applied to the eigenvalue polygon of a
+special unitary chord, it gives the general bound $C(\SU(N))\le4\sqrt{N-2+1/(N-1)}$ of~\cite{EnP2},
+which Section~\ref{sec:singular} complements inside one family.
+
+\subsection{Lattices and the envelope defect}\label{sec:lattice}
+Let $\Lambda=(\mathbb Z/L)^D$, with $|\Lambda|=L^D$ sites, and let $\cU$ assign $\cU_\mu(x)\in\U(N)$ to the
+link $x\to x+\mathbf e_\mu$. Following~\cite{EnP1}, $\Splaq$ is the sum of the normalised plaquette costs,
+$m=1-\Splaq/(\binom D2|\Lambda|)$ is the mean plaquette cosine, and $\Rrect,\Rchair,\Rhex$ are the
+sums of the costs of all $1\times2$ rectangles, chairs (two plaquettes in different planes sharing
+one link) and cube equators. Per site there are $D(D-1)$ rectangles, $2D(D-1)(D-2)$ chairs and
+$4\binom D3$ equators. The \emph{envelope defect} (denoted $D_d$ in~\cite{EnP1}) is
+\[
+\Delta_D(\cU)=E_D(m)-\bigl(\Rrect+\Rchair+\Rhex\bigr),\qquad
+E_D(m)=2D(D-1)^2|\Lambda|(1-m^2)+4\tbinom D3|\Lambda|(1-m^3).
+\]
+For a link $\mathbf l=(x,\mu)$ let $\mathcal P_{\mathbf l,j}$, $j=1,\dots,2(D-1)$, be the holonomies of
+the plaquettes that start along $\mathbf l$, and let $\Xi_{\mathbf l}=\sum_j\mathcal P_{\mathbf l,j}$ be the
+star sum. By~\cite[Thm.~1]{EnP1}, for $L\ge7$,
+\begin{equation}\label{eq:eom}
+\Rrect+\Rchair=2D(D-1)^2|\Lambda|(1-m^2)-\frac12\sum_{\mathbf l}\Bigl[\mathfrak d_{\mathbf l}^2
++\nrm{\mathcal J_{\mathbf l}}_N^2+\nrm{\mathcal H_{\mathbf l}}_N^2\Bigr],
+\end{equation}
+where $\nrm\cdot_N^2=\frac1N\nrm\cdot^2$, $\mathfrak d_{\mathbf l}=\frac1N\Re\Tr\Xi_{\mathbf l}-2(D-1)m$ is
+the scalar star defect, $\mathcal J_{\mathbf l}=\frac12(\Xi_{\mathbf l}-\Xi_{\mathbf l}^*)$ is the lattice
+Yang--Mills current (written $(D^*F)_e$ in~\cite{EnP1}), and $\mathcal H_{\mathbf l}$ is the traceless
+Hermitian part of $\Xi_{\mathbf l}$. The field solves the lattice Yang--Mills equations iff
+$\mathcal J_{\mathbf l}=0$ for all links. With the spectral deficits
+$\varpi_4,\varpi_6$, where $\varpi_n=\frac1N(\Tr\mathbb A_1^n-\Re\Tr\mathbb A_\cU^n)$ for the covariant
+adjacency operator $\mathbb A_\cU$, one has $\varpi_4=8\Splaq$ and
+$(\varpi_6-6(2D-1)\varpi_4)/12=\Rrect+\Rchair+\Rhex$. So $\Delta_D$ is a function of
+$(\varpi_4,\varpi_6)$ alone.
+
+%======================================================================
+\section{\texorpdfstring{Theorem~\ref{thm:qcd}: the QCD gap}{Theorem 1: the QCD gap}}\label{sec:qcd}
+%======================================================================
+Throughout this section $N=3$ and the inequality is proved in raw form, $h_0-2f_0\le4$
+(\lean{Sun.QCD.raw}); dividing by $3$ gives Theorem~\ref{thm:qcd} (\lean{Sun.qcd_gap}).
+
+\subsection{Pair identities in rank three}
+For $g,g'\in\SU(3)$ put $A=g+g'$, $T=g-g'$ and $\eta=\kappa(g,g')-4$.
+
+\begin{lemma}\label{lem:pair}
+(i) $\det A=-2\eta$ and $\Re\det T=0$. (ii) $\nrm A^2=4-2\eta$ and $\nrm T^2=8+2\eta$. (iii)
+$\adj T=2A^*-\adj A$. (iv) $|\det T|^2=64-16\nrm A^2+4\nrm{\adj A}^2-4\eta^2$.
+\leanline{\lean{Sun.QCD.det_pair}, \lean{Sun.QCD.adj_pair}, \lean{Sun.QCD.adj_su}, \lean{Sun.QCD.det_mod}, \lean{Sun.QCD.chord_det}}
+\end{lemma}
+\begin{proof}
+Let $V=gg'^*\in\SU(3)$. Its characteristic polynomial is
+$\det(\lambda I-V)=\lambda^3-(\Tr V)\lambda^2+\overline{\Tr V}\,\lambda-1$, because the second
+coefficient of an $\SU(3)$ matrix is the trace of its inverse. Evaluating at $\lambda=-1$ gives
+$\det(I+V)=2+2\Re\Tr V=8-2\kappa(g,g')$, and $\det A=\det(I+V)\det g'$. Evaluating at
+$\lambda=1$ gives $\det T=\det(V-I)=\Tr V-\overline{\Tr V}$, which is purely imaginary. Part (ii)
+is $\nrm{g\pm g'}^2=6\pm2\ip g{g'}$. For (iii), $\adj g=g^*$ on $\SU(3)$ (\lean{Sun.QCD.adj_su}) and
+the adjugate is quadratic in dimension three, so polarisation gives
+$\adj(g+g')+\adj(g-g')=2(\adj g+\adj g')=2A^*$. For (iv), $TT^*+AA^*=4I$, so $|\det T|^2=\det(4I-AA^*)$. The characteristic
+polynomial of $AA^*$ evaluated at $4$ gives the formula, because $\Tr\adj(AA^*)=\nrm{\adj A}^2$ and
+$\det(AA^*)=|\det A|^2=4\eta^2$.
+\end{proof}
+
+\begin{lemma}[Quadratic adjugate estimates]\label{lem:adj}
+For $Y,Y'\in M_3(\mathbb C)$: (i) $3\nrm{\adj Y}^2\le\nrm Y^4$, hence
+$\nrm{\adj Y}\le\frac7{12}\nrm Y^2$. (ii) If $\nrm Y,\nrm{Y'}\le\mathfrak r$ then
+$\nrm{\adj Y-\adj Y'}\le\frac76\mathfrak r\,\nrm{Y-Y'}$. (iii) $\adj(\adj Y)=\det(Y)\,Y$.
+\leanline{\lean{Sun.QCD.adj_trace}, \lean{Sun.QCD.det_shift}, \lean{Sun.QCD.adj_norm}, \lean{Sun.QCD.adj_bound}, \lean{Sun.QCD.adj_polar}, \lean{Sun.QCD.adj_lip}}
+\end{lemma}
+\begin{proof}
+(i) With $M=YY^*$, $\nrm{\adj Y}^2=\Tr\adj M=\frac12\bigl((\Tr M)^2-\Tr M^2\bigr)\le\frac13(\Tr M)^2$,
+because $\Tr M^2\ge\frac13(\Tr M)^2$; and $1/\sqrt3<7/12$. (ii) The adjugate is a quadratic map in
+dimension three, so $\adj Y-\adj Y'$ is its symmetric bilinear form evaluated at $(Y-Y',Y+Y')$
+(polarisation, \lean{Sun.QCD.adj_polar}). Bound (i) and a rescaling of the two arguments bound
+that form by $\frac7{12}\nrm{Y-Y'}\,\nrm{Y+Y'}$, and $\nrm{Y+Y'}\le2\mathfrak r$. (iii) is the
+classical identity for $3\times3$ matrices.
+\end{proof}
+
+\begin{lemma}\label{lem:window}
+If $g,g'\in\SU(3)$ and $4\le\kappa(g,g')\le\frac92$, then $\nrm A\le2$, $8\le\nrm T^2\le9$,
+$|\det T|^2\ge50\eta$, and $\nrm{\adj T}\le\frac{21}4$. For two such pairs,
+\[
+\nrm{\det(T_1)T_1-\det(T_2)T_2}\le27\,\nrm{A_1-A_2}.
+\]
+\leanline{\lean{Sun.QCD.pair_bounds}, \lean{Sun.QCD.two_pairs}}
+\end{lemma}
+\begin{proof}
+The upper bound $\kappa\le\frac92$ holds for every $\SU(3)$ pair by Lemma~\ref{lem:facts}(iv), so only
+$\kappa\ge4$ is a hypothesis, as in Lean. The first two claims follow from
+Lemma~\ref{lem:pair}(ii) with $0\le\eta\le\frac12$. By
+Lemma~\ref{lem:adj}(iii) and (i), $2\eta\nrm A=\nrm{\adj(\adj A)}\le\frac7{12}\nrm{\adj A}^2$. Since
+$\nrm A^2=4-2\eta\ge3\ge(\frac53)^2$, this gives $\nrm{\adj A}^2\ge\frac{40}7\eta$.
+Lemma~\ref{lem:pair}(iv) then gives $|\det T|^2\ge\eta(32+\frac{160}7-4\eta)\ge50\eta$. Next,
+$TT^*=4I-M$ with $M=AA^*$ and $\Tr M=\nrm A^2\in[3,4]$, so by the formula in the proof of
+Lemma~\ref{lem:adj}(i),
+$\nrm{\adj T}^2=48-8\Tr M+\frac12\bigl((\Tr M)^2-\Tr M^2\bigr)\le48-8\Tr M+\frac13(\Tr M)^2\le27\le(\frac{21}4)^2$.
+Finally $\det(T)T=\adj(\adj T)=\adj(2A^*-\adj A)$. Lemma~\ref{lem:adj}(ii) at radius $2$ gives
+$\nrm{\adj T_1-\adj T_2}\le(2+\frac73)\nrm{A_1-A_2}$. Applying it again at radius $\frac{21}4$
+gives the factor $\frac{49}8\cdot\frac{13}3=\frac{637}{24}\le27$.
+\end{proof}
+
+\subsection{\texorpdfstring{Proof of Theorem~\ref{thm:qcd}}{Proof of Theorem 1}}
+\emph{Step 1 (least equator in the word).} By Lemma~\ref{lem:facts}(iii) we may assume that the word
+$W$ is an equator of least cost, without changing $f_0,h_0$ or special unitarity
+(\lean{Sun.Hex.least_word}). Write its cost as $4+\delta$. By Lemma~\ref{lem:facts}(i),
+\begin{equation}\label{eq:gapform}
+h_0-2f_0=(4+\delta)-\tfrac12\bigl(q+\zeta\bigr),\qquad\zeta=\nrm z^2 .
+\end{equation}
+If $\delta\le0$ we are done. Every equator cost is at most $\frac92$ by Lemma~\ref{lem:facts}(iv), so
+assume $0<\delta\le\frac12$ and, for contradiction, $q+\zeta<2\delta$. In particular $\zeta<1$.
+
+\emph{Step 2 (three pairs).} Orient the straight pairs as $(g_1,g_1')=(a,d)$, $(g_2,g_2')=(e,b)$ and
+$(g_3,g_3')=(c,f)$, and let $A_j=g_j+g_j'$, $T_j=g_j-g_j'$, $\eta_j=\kappa(g_j,g_j')-4$. Then
+$T_1+T_2+T_3=z$ and $\{A_1,A_2,A_3\}=\{u_1,u_2,u_3\}$. Every straight cost is an equator cost, hence
+lies in $[4+\delta,\frac92]$. So each pair satisfies Lemma~\ref{lem:window}, with $\eta_j\ge\delta$.
+
+\emph{Step 3 (sign pigeonhole).} Two of the three real numbers $\Im\det T_j$, say those with
+$j=1,2$, have the same sign (\lean{Sun.QCD.signs}). Since $\nrm{T_3}\le3$,
+$\nrm{T_1+T_2}=\nrm{z-T_3}\le3+\sqrt\zeta$, and $(3+\sqrt\zeta)^2<16\le\nrm{T_1}^2+\nrm{T_2}^2$.
+Hence $\ip{T_1}{T_2}\le0$. By the parallelogram identity and $(3+\sqrt\zeta)^2\le10+10\zeta$,
+\[
+\nrm{T_1-T_2}^2\ge32-(3+\sqrt\zeta)^2\ge22-10\zeta
+\]
+(\lean{Sun.QCD.spread}, \lean{Sun.QCD.separate}). Write $\det T_j=i\tau_j$ with $\tau_1\tau_2\ge0$ and
+$\tau_j^2\ge50\eta_j\ge50\delta$. Expanding the square and using $\ip{T_1}{T_2}\le0$ gives
+(\lean{Sun.QCD.weighted})
+\[
+\nrm{\det(T_1)T_1-\det(T_2)T_2}^2\ge50\delta\,\nrm{T_1-T_2}^2 .
+\]
+
+\emph{Step 4 (contradiction).} Any three vectors satisfy $\frac32\nrm{A_1-A_2}^2\le q$. Combining this
+with Lemma~\ref{lem:window} and $q<2\delta-\zeta$ gives
+\[
+50\delta(22-10\zeta)\le729\,\nrm{A_1-A_2}^2\le486\,q<243(4\delta-2\zeta).
+\]
+But $50\delta(22-10\zeta)-243(4\delta-2\zeta)=128\delta+(486-500\delta)\zeta>0$ for
+$0<\delta\le\frac12$ (\lean{Sun.QCD.exclude}), a contradiction. Hence $q+\zeta\ge2\delta$, and
+\eqref{eq:gapform} gives $h_0-2f_0\le4$.
+
+\emph{Attainment.} For $h=(\Omega_0,\dots,\Omega_5)$ the word is $\operatorname{diag}(-1,-1,1)$, $f_0=6$ and
+$h_0=16$, so $\Sh-2\Sf=\frac{16-12}3=\frac43$. This is the stacked configuration of~\cite{EnP2}
+(\lean{Sun.monopole}). Lean states the result as \lean{Sun.qcd_maximum} for six-tuples and as
+\lean{Sun.Cube.qcd_maximum} for twelve-link cubes, using \lean{Sun.special_inv},
+\lean{Sun.Hex.rot_SU} and \lean{Sun.Hex.repole_SU} for special unitarity. \qed
+
+\begin{proposition}[Diagonal subclass]\label{prop:diag}
+Restricted to diagonal (hence commuting) $\SU(3)$ six-tuples, the maximum of $\Sh-2\Sf$ is still
+$\frac43$, attained by the witness $(\Omega_0,\dots,\Omega_5)$, a point of a two-channel diagonal torus.
+\leanline{\lean{Sun.QCD.channel_su}, \lean{Sun.QCD.channel_word}, \lean{Sun.QCD.channel_cost}, \lean{Sun.QCD.torus_diag}, \lean{Sun.QCD.torus_actions}, \lean{Sun.QCD.diagonal_maximum}}
+\end{proposition}
+
+\begin{remark}[Why rank three]
+Rank three enters twice: the adjugate is quadratic (Lemma~\ref{lem:adj}(ii)), and
+$\adj T=2A^*-\adj A$ uses $\adj g=g^*$ on $\SU(3)$. In rank five the adjugate has degree four, and
+neither step transfers directly. Section~\ref{sec:profile} shows a second obstruction for odd
+$N\ge5$.
+\end{remark}
+
+%======================================================================
+\section{\texorpdfstring{Theorem~\ref{thm:profile}: the $\U(1)$ holonomy profile}{Theorem 2: the U(1) holonomy profile}}\label{sec:profile}
+%======================================================================
+For $N=1$ raw and normalised quantities coincide. Every $\U(1)$ six-tuple is a tuple of phases
+$(e^{i\psi_1},\dots,e^{i\psi_6})$ (\lean{Sun.Profile.scalar}, \lean{Sun.Profile.parametrization}),
+with word angle $\psi_1-\psi_2+\psi_3-\psi_4+\psi_5-\psi_6$ (\lean{Sun.Profile.word}). The Lean
+statement \lean{Sun.Profile.maximum} uses the expanded form
+\[
+F(\theta)=\max\Bigl(0,\;3\bigl(1-\cos\tfrac{2\pi+\theta}3\bigr)+(1-\cos\theta)
+-6\bigl(1-\cos\tfrac{2\pi-\theta}3\bigr)-6\bigl(1-\cos\tfrac\theta3\bigr)\Bigr).
+\]
+Since $\theta=\pi-3\cdot\frac{\pi-\theta}3$ and $\frac{2\pi\mp\theta}3=\frac\pi3\pm\frac{\pi-\theta}3$, one has
+$\cos\theta=-(4s^3-3s)$, $\cos\frac{2\pi+\theta}3=-s$ and
+$\cos\frac{2\pi-\theta}3+\cos\frac\theta3=2\cos\frac\pi3\,s=s$, which turns the bracket into
+$4s^3+6s-8$ (\lean{Sun.Profile.trig}).
+
+\paragraph{Reduction to three cosines.} Group the face increments into the opposite pairs
+$(\psi_1-\psi_2,\psi_5-\psi_4)$, $(\psi_3-\psi_4,\psi_1-\psi_6)$, $(\psi_5-\psi_6,\psi_3-\psi_2)$. Each
+column sums to the word angle. Write the $i$-th pair as $(\xi_i+\rho_i,\xi_i-\rho_i)$ modulo $2\pi$
+with $|\xi_i|\le\frac\pi2$. Then $\rho_1+\rho_2+\rho_3\in\pi\mathbb Z$. Put
+$\gamma_i=\cos\xi_i\ge0$ and $\chi=\cos(\rho_1+\rho_2+\rho_3)\in\{\pm1\}$. A product-to-sum
+computation gives
+\[
+\tfrac14(h_0-2f_0)=\sum_{i=1}^3\gamma_i\cos\rho_i-2-\chi\,\gamma_1\gamma_2\gamma_3 .
+\]
+For $\chi=1$ the right-hand side is at most $\gamma_1+\gamma_2+\gamma_3-\gamma_1\gamma_2\gamma_3-2\le0$, a
+multilinear function on $[0,1]^3$ whose maximum $0$ is attained at the corners. For $\chi=-1$
+a positive value forces $\gamma_i>0$ and the triangle-type inequalities
+$\gamma_2\gamma_3\le\gamma_1\gamma_2+\gamma_1\gamma_3$ (cyclically; \lean{Sun.Profile.phase_tri}).
+Completing a square (\lean{Sun.Profile.phase_sq}) bounds
+$\sum\gamma_i\cos\rho_i+\gamma_1\gamma_2\gamma_3$ by (\lean{Sun.Profile.phase_score})
+\[
+J(\gamma_1,\gamma_2,\gamma_3)=\frac{\gamma_1^2\gamma_2^2+\gamma_2^2\gamma_3^2+\gamma_3^2\gamma_1^2}{2\gamma_1\gamma_2\gamma_3}+\gamma_1\gamma_2\gamma_3 .
+\]
+On the feasible region, $J>2$ forces every $\gamma_i>\frac14$ and strict triangle inequalities
+(\lean{Sun.Profile.score_boundary}, \lean{Sun.Profile.boundary_le}, \lean{Sun.Profile.interior}).
+
+\paragraph{Equalisation.} Maximise $J$ at fixed $\xi_1+\xi_2+\xi_3$ over the compact region with cutoff
+$\frac14$ (\lean{Sun.Profile.compact}, \lean{Sun.Profile.attain}). On a slice where $\xi_3$ and
+$\xi_1+\xi_2$ are fixed, $J$ is an explicit rational function of the single variable
+$\gamma_1\gamma_2$, of the form $\frac{1+2\gamma_3^2}{2\gamma_3}\gamma_1\gamma_2+\text{const}+
+\frac{\text{const}'}{\gamma_1\gamma_2}$ (\lean{Sun.Profile.slice_eq}). If $\xi_1\ne\xi_2$, small feasible
+changes move $\gamma_1\gamma_2$ in both directions (\lean{Sun.Profile.near},
+\lean{Sun.Profile.prod_cos}). Two rational inequalities exclude an interior local maximum of this
+one-variable function (\lean{Sun.Profile.slice_exclude}). Hence all three angles are equal at a
+maximiser (\lean{Sun.Profile.peak_eq}, \lean{Sun.Profile.equalize}). The word constraint gives
+$3|\xi|\ge\pi-\theta$. On the diagonal this yields $J-2\le\frac14(4s^3+6s-8)$
+(\lean{Sun.Profile.on_diag}, \lean{Sun.Profile.balanced}). Together with the handling of wrapped
+phases (\lean{Sun.Profile.wrap}, \lean{Sun.Profile.sum_cos}, \lean{Sun.Profile.even_bound},
+\lean{Sun.Profile.odd_bound}, \lean{Sun.Profile.faces_bound}) and the symmetries
+\lean{Sun.Profile.score_rot}, \lean{Sun.Profile.triad_rot}, \lean{Sun.Profile.feasible_rot}, this gives
+the upper bound $\Sh-2\Sf\le F(\theta)$ (\lean{Sun.Profile.formula}, \lean{Sun.Profile.upper}).
+
+\paragraph{Optimisers.} The zero branch is attained by the path phases $(\theta,0,0,0,\theta,\theta)$
+(\lean{Sun.Profile.zero_witness}). For the positive branch take the winding
+\[
+\bigl(0,\,-\tfrac\theta3,\,-\tfrac{2\pi}3,\,-\tfrac{2\pi}3-\tfrac\theta3,\,-\tfrac{4\pi}3,\,
+-\tfrac{4\pi}3-\tfrac\theta3\bigr),
+\]
+whose face increments alternate between $\frac\theta3$ and $\frac{2\pi}3-\frac\theta3$ modulo $2\pi$
+(\lean{Sun.Profile.winding_witness}). Both tuples have word exactly $e^{i\theta}$. The sign of the word
+depends on the distinction between face increments and path entries.
+
+\paragraph{The threshold.} The cubic $2s^3+3s-4$ is strictly increasing, and
+$\theta\mapsto\cos\frac{\pi-\theta}3$ is strictly increasing on $[0,\pi]$ (\lean{Sun.Profile.poly_mono},
+\lean{Sun.Profile.branch_mono}). The branch is negative at $\theta=\frac\pi2$, where
+$4s^3+6s-8=\frac92\sqrt3-8<0$, and positive at $\theta=\frac{2\pi}3$. This gives the unique threshold
+$\theta_*\in(\frac\pi2,\frac{2\pi}3)$ of Theorem~\ref{thm:profile} (\lean{Sun.Profile.critical}).
+Exact arithmetic gives the enclosures $0.8796148798<s_*<0.8796148799$ and
+$1.6543596258<\theta_*<1.6543596259$. At $\theta=\frac{2\pi}3$, $s=\cos\frac\pi9$ satisfies
+$4s^3-3s=\frac12$, so $F(\frac{2\pi}3)=9\cos\frac\pi9-\frac{15}2=0.9572335870\ldots$
+
+\paragraph{Word-only obstruction.} Let $N\ge5$ be odd and $\theta=\pi-\frac\pi N$. The winding witness has
+$W^N=e^{iN\theta}=1$. With $s=\cos\frac\pi{3N}$, the bound $4s^3+6s-8\ge2-\frac{\pi^2}{N^2}>2-\frac2N$ holds
+because $\pi^2<2N$ (\lean{Sun.Profile.word_only_obstruction}). At $N=5$ the value is
+$1.6123454009\ldots$
+
+\begin{remark}[What the obstruction means]
+Repeating the $\U(1)$ channel $N$ times on the diagonal imposes $\det W=1$ but not $\det=1$ on the six
+entries individually. The obstruction is therefore not an $\SU(N)$ counterexample. It shows that
+any proof of $M_{\SU(N)}=2-\frac2N$ for odd $N\ge5$ must use the individual determinant constraints,
+and not only the constraint on the word. For $N=3$ the profile value $F(\frac{2\pi}3)=0.957\ldots$ lies below
+$\frac43$, consistent with Theorem~\ref{thm:qcd}.
+\end{remark}
+
+%======================================================================
+\section{\texorpdfstring{Theorem~\ref{thm:singular}: the two-matrix family}{Theorem 3: the two-matrix family}}\label{sec:singular}
+%======================================================================
+\subsection{Exact finite-step identities}
+For $X,U\in\SU(N)$ let $h=h(X,U)=(X^{-1},I,X,U,U,U)$ (\lean{Sun.Singular.family_su}). Put
+\begin{gather*}
+B=X-I,\qquad\Gamma=BB^*,\qquad w=\nrm B^2,\qquad \Gamma_2=\nrm\Gamma^2,\\
+\sigma=N-\Re\Tr U,\qquad\varepsilon=\ip{\Gamma}{I-U}.
+\end{gather*}
+\begin{lemma}\label{lem:shape}
+$\Gamma=2I-X-X^*$ and
+\[
+r=2\varepsilon-\Gamma_2,\qquad P^2=4w^2\bigl(2\sigma+w-\varepsilon\bigr).
+\]
+\leanline{\lean{Sun.Singular.gram_id}, \lean{Sun.Singular.shape_R}, \lean{Sun.Singular.shape_P}}
+\end{lemma}
+\begin{proof}
+The cyclic costs are $\frac w2,\frac w2,\kappa(X,U),0,0,\kappa(U,X^{-1})$, so $n_0^2=n_1^2=\frac w2$ and
+$P^2=4w^2(\kappa(X,U)+\kappa(U,X^{-1}))$. Since $[\Gamma,I]=w$ and
+$[\Gamma,U]=2\Re\Tr U-\Re\Tr(XU^*)-\Re\Tr(UX)$, one gets
+$\kappa(X,U)+\kappa(U,X^{-1})=2\sigma+w-\varepsilon$. The word is $W=X^{-1}XU^*UU^*=U^*$, so
+$N-\Re\Tr W=\sigma$, and $z=X^{-1}-I+X-U=(I-U)-\Gamma$. With $\nrm{I-U}^2=2\sigma$,
+$r=2\sigma-\nrm{(I-U)-\Gamma}^2=2\varepsilon-\Gamma_2$.
+\end{proof}
+
+The comparison with the embedded constant $4\sqrt{N/2}$ is $R\le4\sqrt{N/2}\,N_0N_1N_2$, i.e.
+$\sqrt2\,r\le P$. For $r>0$ this is $\cQ:=2r^2/P^2\le1$. The positive part $\cQ^+$ is $\cQ$ if $r>0$
+and $0$ otherwise (\lean{Sun.Singular.ratio}, \lean{Sun.Singular.positiveRatio} are definitions).
+
+\subsection{The singular limit}
+Let $H$ be Hermitian and traceless, so $X(t)=\exp(itH)\in\SU(N)$ (\lean{Sun.Singular.exp_diag},
+\lean{Sun.Singular.flow_inv}, \lean{Sun.Singular.flow_su}). Then $B/t\to iH$ and $\Gamma/t^2\to H^2$.
+In $\cQ$ both $r^2$ and $P^2$ carry the factor $t^4$. Cancelling it before the limit
+(\lean{Sun.Singular.cancel}, \lean{Sun.Singular.i_gram}, \lean{Sun.Singular.regular_zero}) gives
+Theorem~\ref{thm:singular}(a) for $H\ne0$, $\sigma>0$ (\lean{Sun.Singular.product_limit}):
+\[
+\lim_{t\downarrow0}\cQ\bigl(h(X(t),U)\bigr)=\frac{\ip{H^2}{I-U}^2}{\nrm H^4\,\sigma}.
+\]
+No commutation of $H$ and $U$ is assumed.
+
+\begin{definition}\label{def:phi}
+For $N\ge2$ let $\mathcal V_N$ be the set of numbers
+\[
+\frac{\bigl(\sum_i\ell_i\alpha_i^2\bigr)^2}{\bigl(\sum_i\alpha_i^2\bigr)^2\sum_i\ell_i},\qquad
+\ell_i=1-\cos\varphi_i,
+\]
+over real $\alpha,\varphi\in\mathbb R^N$ with $\sum\alpha_i=0$, $e^{i\sum\varphi_i}=1$ and positive
+denominators. Put $\Phi_N=\sup\mathcal V_N$ (\lean{Sun.Singular.values}, \lean{Sun.Singular.Phi} are
+definitions; finiteness: \lean{Sun.Singular.bounded}).
+\end{definition}
+
+\begin{proposition}[Matrix and scalar suprema agree]\label{prop:matrix}
+For $N\ge2$ the supremum of $\ip{H^2}{I-U}^2/(\nrm H^4\sigma)$ over traceless Hermitian $H\ne0$
+and $U\in\SU(N)$ with $\sigma>0$ equals $\Phi_N$.
+\leanline{\lean{Sun.Singular.scalar_subset}, \lean{Sun.Singular.change_basis}, \lean{Sun.Singular.ratio_le}, \lean{Sun.Singular.matrix_upper}, \lean{Sun.Singular.matrix_sup}}
+\end{proposition}
+\begin{proof}
+Diagonal $H$ and $U$ realise $\mathcal V_N$. Conversely, diagonalise $U=\operatorname{diag}(e^{i\varphi_j})$
+in an orthonormal basis (\lean{Sun.Singular.unitary_log}, \lean{Sun.Singular.unitary_basis}). This is
+possible for every special unitary, including those with eigenvalue $-1$, since finite spectrum makes
+the argument function continuous on the spectrum. Conjugation preserves all quantities
+(\lean{Sun.Singular.diag_det}, \lean{Sun.Singular.diag_action}, \lean{Sun.Singular.conj_det},
+\lean{Sun.Singular.conj_trace}). Then $\ip{H^2}{I-U}=\sum_{i,j}\ell_i|H_{ij}|^2$
+(\lean{Sun.Singular.entries}, \lean{Sun.Singular.mass_entries}). Suppose
+$\sum\ell_i\alpha_i^2\le c\sum\alpha_i^2$ for every real $\alpha$ with $\sum\alpha_i=0$. Testing with
+$e_i-e_j$ gives $\ell_i+\ell_j\le2c$ (\lean{Sun.Singular.pair_test},
+\lean{Sun.Singular.symmetric_test}). Pairing the entries $H_{ij},H_{ji}$ then gives
+$\sum_{i,j}\ell_i|H_{ij}|^2\le c\nrm H^2$ (\lean{Sun.Singular.off_diagonal}). This is a statement about
+the optimum. Deleting the off-diagonal part of a particular $H$ need not increase its quotient.
+\end{proof}
+
+\subsection{Why the threshold is six}
+\begin{proposition}\label{prop:phase}
+$\Phi_N=1$ is attained for $2\le N\le5$. For $N\ge6$, $\Phi_N\ge\frac{439174075254}{439117578125}>1$.
+\leanline{\lean{Sun.Singular.budget}, \lean{Sun.Singular.range_loss}, \lean{Sun.Singular.imbalance}, \lean{Sun.Singular.disc}, \lean{Sun.Singular.quadratic}, \lean{Sun.Singular.compression}, \lean{Sun.Singular.cis_sum}, \lean{Sun.Singular.quotient_le}, \lean{Sun.Singular.endpoint}, \lean{Sun.Singular.maximum}, \lean{Sun.Singular.pad}, \lean{Sun.Singular.six_witness}, \lean{Sun.Singular.phase}}
+\end{proposition}
+\begin{proof}
+\emph{Equality.} $\alpha=(1,-1,0,\dots)$ and $\varphi=(\pi,-\pi,0,\dots)$ give the value $1$
+(\lean{Sun.Singular.endpoint}).
+
+\emph{Upper bound for $N\le5$.} It suffices to show $\sum\ell_i\alpha_i^2\le\lambda\sum\alpha_i^2$ with
+$\lambda=(\sum\ell_i)^{1/2}$ (\lean{Sun.Singular.quotient_le}). If every $\ell_i\le\lambda$ this is
+immediate. Otherwise fix $i_0$ with $\beta_1=\ell_{i_0}>\lambda$ and put $\beta_2=\lambda^2-\beta_1$. Negating
+$e^{i\varphi_{i_0}}$ produces $N$ unit numbers with product $-1$. Their real parts sum to at most
+$N\cos\frac\pi N\le N-\frac45$ (the argument of Lemma~\ref{lem:facts}(iv) and
+\lean{Sun.Singular.budget}), which gives
+$\beta_1-\beta_2\le\frac65$ (\lean{Sun.Singular.imbalance}). Also $0\le\beta_2$ and $\beta_1\le2$
+(\lean{Sun.Singular.range_loss}). Let $\alpha_{j_0}$ be a coordinate of largest modulus among those with
+$j\ne i_0$, and let $\Upsilon$ be the squared mass of the remaining at most three coordinates. The
+trace condition gives $(\alpha_{i_0}+\alpha_{j_0})^2\le3\Upsilon$, and
+$\sum\ell_i\alpha_i^2\le\beta_1\alpha_{i_0}^2+\beta_2\alpha_{j_0}^2$. It therefore suffices that the
+quadratic form
+$(4\lambda-3\beta_1)\alpha_{i_0}^2+2\lambda\alpha_{i_0}\alpha_{j_0}+(4\lambda-3\beta_2)\alpha_{j_0}^2$ is
+positive semidefinite. Its determinant is
+\[
+(4\lambda-3\beta_1)(4\lambda-3\beta_2)-\lambda^2=3\bigl(5\lambda^2-4\lambda^3+3\beta_1\beta_2\bigr).
+\]
+A polynomial case split at $\lambda=\frac54$ and $\lambda=\frac53$ shows this is $\ge0$ (\lean{Sun.Singular.disc},
+\lean{Sun.Singular.quadratic}). The middle interval uses $(\beta_1-\beta_2)^2\le\frac{36}{25}$, and the last
+one uses $\beta_1\beta_2\ge2(\lambda^2-2)$. This proves the bound on the whole trace-zero hyperplane
+(\lean{Sun.Singular.compression}, \lean{Sun.Singular.maximum}).
+
+\emph{Rank six.} Let $\varphi_\star=\arccos\frac{21}{25}$, $\alpha=(5,-1,-1,-1,-1,-1)$ and
+$\varphi=\varphi_\star\alpha$. The losses are $1-\cos5\varphi_\star=\frac{19166884}{9765625}$ and
+$1-\cos\varphi_\star=\frac4{25}$, and the quotient is
+$\frac{439174075254}{439117578125}=1.000128660595281\ldots$ (\lean{Sun.Singular.six_witness}). Zero padding
+gives the same value in every rank $N\ge6$ (\lean{Sun.Singular.pad}, \lean{Sun.Singular.phase}).
+\end{proof}
+
+The witness improves the finite-step $\SU(6)$ ratio $1.000126732\ldots$ of~\cite{EnP2}. It is a
+certified lower bound on $\Phi_6$ and not its value. Proposition~\ref{prop:matrix} and
+Proposition~\ref{prop:phase} give Theorem~\ref{thm:singular}(a,b) (\lean{Sun.Singular.matrix_phase}).
+
+\subsection{Every finite step}
+\begin{proposition}\label{prop:finite}
+For $N\ge2$ and all $X,U\in\SU(N)$ with $r>0$, $2r^2\le\Phi_NP^2$. Moreover $\Phi_N$ is the least upper
+bound of $\cQ^+$ over all finite steps.
+\leanline{\lean{Sun.Singular.close_polygon}, \lean{Sun.Singular.split_chord}, \lean{Sun.Singular.energy_range}, \lean{Sun.Singular.phi_lower}, \lean{Sun.Singular.chord_bound}, \lean{Sun.Singular.algebra}, \lean{Sun.Singular.finite_bound}, \lean{Sun.Singular.eventually_positive}, \lean{Sun.Singular.family_lub}}
+\end{proposition}
+\begin{proof}
+Let $v_1,\dots,v_N$ be the eigenvalues of $X$. The partial products of the $v_i$ form a closed polygon on
+the unit circle, since $\prod v_i=1$ (\lean{Sun.Singular.close_polygon}). Its edges $\mathbf p_i$ sum to
+zero and $|\mathbf p_i|=|v_i-1|$. In an eigenbasis of $X$, the real and imaginary coordinates of the edges
+define traceless Hermitian matrices $H_1,H_2$ with $\Gamma=H_1^2+H_2^2$ (\lean{Sun.Singular.split_chord}).
+Applying Proposition~\ref{prop:matrix} to both gives $\varepsilon^2\le\Phi_N\sigma w^2$
+(\lean{Sun.Singular.chord_bound}). Cauchy--Schwarz gives $\varepsilon^2\le2\sigma\Gamma_2$, and
+$0\le\varepsilon\le2w$ (\lean{Sun.Singular.energy_range}); $\Phi_N\ge1$ (\lean{Sun.Singular.phi_lower}).
+When $r>0$, $\Gamma_2<2\varepsilon$ implies $\varepsilon\le4\sigma$. Then
+\[
+\bigl(\varepsilon-\tfrac{\Gamma_2}2\bigr)^2\le\varepsilon^2-\tfrac{\varepsilon\Gamma_2}2
+\le\Phi_Nw^2\bigl(\sigma+\tfrac{w-\varepsilon}2\bigr).
+\]
+For the second inequality, multiply the slack $\Phi_N\sigma w^2-\varepsilon^2\ge0$ by $4\sigma-\varepsilon$
+and use $\varepsilon^3\le2\sigma\varepsilon\Gamma_2$ and $\varepsilon\le2w$ (\lean{Sun.Singular.algebra}).
+By Lemma~\ref{lem:shape} this is $2r^2\le\Phi_NP^2$ (\lean{Sun.Singular.finite_bound}). For the reverse
+inequality, along $X(t)$ the defect $r$ is eventually positive whenever $\ip{H^2}{I-U}>0$
+(\lean{Sun.Singular.eventually_positive}), and the limit of Theorem~\ref{thm:singular}(a) approaches every
+matrix quotient. Zero-energy inputs contribute $0\le\Phi_N$. This proves equality of the suprema
+(\lean{Sun.Singular.family_lub}). It does not assert attainment by a finite step.
+\end{proof}
+
+Theorem~\ref{thm:singular}(c) follows: \lean{Sun.Singular.finite_phase} states
+$\sup\cQ^+=1$ for $N\le5$ and $>1$ for $N\ge6$, and \lean{Sun.Singular.finite_product} states
+$R\le4\sqrt{N/2}\,N_0N_1N_2$ for all $X,U\in\SU(N)$, $2\le N\le5$, in the normalised Lean variables.
+
+%======================================================================
+\section{\texorpdfstring{Theorem~\ref{thm:envelope}: the spectral-envelope floor}{Theorem 4: the spectral-envelope floor}}\label{sec:envelope}
+%======================================================================
+\subsection{The universal lower bound}
+\begin{lemma}[Scalar floor]\label{lem:floor}
+For $-1\le m\le1$, $\Psi(m):=4(1-m^3)-\min(8,16(1-m))\ge-\frac92$, with equality only at $m=\frac12$.
+\leanline{\lean{Sun.Envelope3D.envelope_lower_bound}, \lean{Sun.Envelope3D.envelope_lower_bound_attained}, \lean{Sun.Envelope3D.envelope_lower_bound_dim}}
+\end{lemma}
+\begin{proof}
+For $m\le\frac12$: $\Psi(m)+\frac92=\frac12-4m^3\ge0$. For $m\ge\frac12$:
+$\Psi(m)+\frac92=(2m-1)(\frac{15}2-m-2m^2)\ge0$, since the second factor is at least
+$\frac{9}2>0$ on $[\frac12,1]$. Equality forces $m=\frac12$ in both cases.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:envelope}(a)]
+By \eqref{eq:eom}, $\Rrect+\Rchair\le2D(D-1)^2|\Lambda|(1-m^2)$, so
+$\Delta_D\ge4\binom D3|\Lambda|(1-m^3)-\Rhex$. Each of the $\binom D3|\Lambda|$ unit cubes is a
+twelve-link $\U(N)$ cube. Its normalised costs satisfy $\Sh\le\frac83\Sf$ (Lemma~\ref{lem:facts}(ii))
+and $\Sh\le8$, since each equator cost is at most $2$. A plaquette in the plane $\mu\nu$ lies in
+$2(D-2)$ unit cubes, so $\sum_{\text{cubes}}\Sf=2(D-2)\Splaq=2(D-2)\binom D2|\Lambda|(1-m)$. Hence
+$\Rhex=\sum_{\text{cubes}}\Sh\le\binom D3|\Lambda|\min(8,16(1-m))$, and Lemma~\ref{lem:floor}
+finishes the proof.
+\end{proof}
+
+Lean proves Lemma~\ref{lem:floor} and its $\binom D3$-scaled form. The combination with \eqref{eq:eom},
+the cube counts and Lemma~\ref{lem:facts}(ii) is a paper proof from~\cite{EnP1,EnP2}. The verifier tests it
+on exact random fields (Section~\ref{sec:verification}).
+
+\subsection{\texorpdfstring{The staggered $\mathbb Z_6$ monopole crystal}{The staggered Z6 monopole crystal}}
+Write $\omega=e^{i\pi/3}$. An abelian field is given by link angles $\mathcal A_\mu(x)$, with
+$\cU_\mu(x)=e^{i\mathcal A_\mu(x)}$.
+
+\begin{definition}\label{def:z6}
+On $(\mathbb Z/L)^3$, $L$ even, put $\bar x_\mu=x_\mu\bmod2\in\{0,1\}$ and
+\[
+\mathcal A_0(x)=(-1)^{x_0}\bigl(\bar x_1-(-1)^{x_1}\bar x_2\bigr)\frac\pi3,\qquad
+\mathcal A_1(x)=(-1)^{x_0+x_1}\bar x_2\,\frac\pi3,\qquad \mathcal A_2(x)=0 .
+\]
+All links are sixth roots of unity, the field depends only on $x\bmod2$, and it is in temporal gauge
+along axis $2$.
+\end{definition}
+
+\begin{proposition}\label{prop:z6}
+For the field of Definition~\ref{def:z6} on $(\mathbb Z/L)^3$, $L$ even:
+(i) every oriented plaquette angle is $\pm\frac\pi3$, so $m=\frac12$;
+(ii) the four plaquettes of every edge star have angles $+\frac\pi3,+\frac\pi3,-\frac\pi3,-\frac\pi3$, so
+$\Xi_{\mathbf l}=2$, $\mathfrak d_{\mathbf l}=0$ and $\mathcal J_{\mathbf l}=0$;
+(iii) every cube equator has angle $\pi$;
+(iv) the DeGrand--Toussaint charge~\cite{DeGrandToussaint1980} of the cube at $x$ is $(-1)^{x_0+x_1+x_2}$.
+Consequently, for $L\ge4$, $(\Rrect+\Rchair)/|\Lambda|=18$, $\Rhex/|\Lambda|=8$ and
+\[
+\frac{\Delta_3}{|\Lambda|}=24\bigl(1-\tfrac14\bigr)+4\bigl(1-\tfrac18\bigr)-(18+8)=-\frac92 .
+\]
+For even $L\ge8$ the same value is $E_3(m)/|\Lambda|-(\varpi_6-30\varpi_4)/(12|\Lambda|)$. The block
+embedding $\operatorname{diag}(e^{i\mathcal A_\mu(x)}I_k,e^{-i\mathcal A_\mu(x)}I_k)\in\SU(2k)$ has the same
+normalised loop costs, $\Xi_{\mathbf l}=2I$, $\mathcal J_{\mathbf l}=0$ and $\mathcal H_{\mathbf l}=0$, and
+therefore the same $\Delta_3$.
+\leanline{\lean{Sun.Envelope3D.z6_all_plaquettes_pm_pi_over_3}, \lean{Sun.Envelope3D.z6_edge_star_balanced}, \lean{Sun.Envelope3D.z6_all_equators_pi}, \lean{Sun.Envelope3D.z6_monopole_crystal_D3_eq}}
+\end{proposition}
+\begin{proof}
+Because the field is $2$-periodic, every plaquette, edge star and cube equator of $(\mathbb Z/L)^3$ with
+$L$ even is a translate of one in the periodic cell $(\mathbb Z/2)^3$, on which
+$x-\mathbf e_\nu=x+\mathbf e_\nu$. Lean checks (i)--(iii) by kernel evaluation over $\mathbb Z/6$ on the
+$8$ sites of the cell, for all oriented plaquettes, all edge stars and all four equators of every
+cube. Charge (iv) is checked by the verifier. For (ii), $\Xi_{\mathbf l}=2\omega+2\bar\omega=2=2(D-1)m$.
+
+Every rectangle and every chair is the union of two plaquettes of the star of its middle link
+$\mathbf l$. Its holonomy is conjugate to $\mathcal P_{\mathbf l,j}\mathcal P_{\mathbf l,j'}^{-1}$, and each
+arises from exactly one link and one pair $j<j'$~\cite[proof of Thm.~1]{EnP1}. This holds for every
+$L\ge3$. In the crystal, the angle of such a product is $0$ for the two equal-sign pairs and
+$\pm\frac{2\pi}3$, with cost $\frac32$, for the four opposite-sign pairs. Hence each link contributes
+$6$, and $(\Rrect+\Rchair)/|\Lambda|=3\cdot6=18=24(1-m^2)$, which is the equality case of
+\eqref{eq:eom}. Each of the four equators per cube has cost $1-\cos\pi=2$. The final arithmetic is
+\lean{Sun.Envelope3D.z6_monopole_crystal_D3_eq}. For $L\ge8$ the spectral form is \cite[Thm.~1]{EnP1}.
+In the embedding every holonomy is $\operatorname{diag}(e^{i\vartheta}I_k,e^{-i\vartheta}I_k)$, where
+$\vartheta$ is the $\U(1)$ angle. Its normalised cost is $1-\cos\vartheta$, and
+$\Xi_{\mathbf l}=(2\omega+2\bar\omega)I=2I$.
+\end{proof}
+
+\begin{remark}
+The crystal saturates every inequality in the proof of Theorem~\ref{thm:envelope}(a): $m=\frac12$, the
+three defects in \eqref{eq:eom} vanish, every cube has $\Sh=8$, and every cube has $3\Sh=8\Sf$, since
+$\Sf=6\cdot\frac12=3$. It is a critical point of the Wilson action in $\U(1)$, because
+$\mathcal J=0$. It is not a minimiser of the action, and it is not a small-field configuration. It
+shows that $\Delta_3\ge0$, which holds for all three-dimensional constant-flux
+fields~\cite[Thm.~4]{EnP1}, fails for non-constant abelian flux. This answers~\cite[Open
+Problem~2]{EnP1} in the negative, already in $\U(1)\subset\SU(2)$.
+\end{remark}
+
+\subsection{\texorpdfstring{The $\mathbb Z_2$ crystal}{The Z2 crystal}}
+\begin{table}[ht]
+\centering\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{c|cccccccc}
+\toprule
+$(x_0,x_1,x_2)\bmod2$ & $000$ & $001$ & $010$ & $011$ & $100$ & $101$ & $110$ & $111$\\
+\midrule
+$(\cU_0,\cU_1,\cU_2)$ & ${+}{+}{+}$ & ${-}{+}{+}$ & ${-}{-}{+}$ & ${+}{+}{-}$ & ${-}{-}{+}$ & ${-}{-}{-}$ & ${-}{-}{+}$ & ${-}{+}{+}$\\
+\bottomrule
+\end{tabular}
+\caption{The $2$-periodic $\mathbb Z_2$ crystal (Lean definition \texttt{Sun.Envelope3D.z2Link}).}
+\label{tab:z2}
+\end{table}
+
+\begin{proposition}\label{prop:z2}
+On $(\mathbb Z/L)^3$, $L$ even, the field of Table~\ref{tab:z2} has two plaquettes $+1$ and two $-1$ in every
+edge star (so $m=0$, $\Xi_{\mathbf l}=0$, $\mathfrak d_{\mathbf l}=0$), and every cube equator equals $-1$.
+Hence, for $L\ge4$, $(\Rrect+\Rchair)/|\Lambda|=3\cdot4\cdot2=24$, $\Rhex/|\Lambda|=8$ and
+$\Delta_3/|\Lambda|=24+4-32=-4$.
+\leanline{\lean{Sun.Envelope3D.z2_edge_star_balanced}, \lean{Sun.Envelope3D.z2_all_equators_neg_one}, \lean{Sun.Envelope3D.z2_crystal_D3_eq}}
+\end{proposition}
+The proof is the same as for Proposition~\ref{prop:z6}; here the four opposite-sign pairs per link
+have cost $2$. The $\mathbb Z_2$ crystal shows that negativity of $\Delta_3$ does not need non-real
+holonomies. The $\mathbb Z_6$ crystal is needed to reach the floor, because $\Psi(0)=-4>-\frac92$.
+
+\subsection{Four dimensions: sign frustration}
+For an abelian field let $\mathcal B_{\mu\nu}(x)$ be the angle of the plaquette at $x$ in the plane
+$\mu\nu$, traversed in the direction $\mu$ first.
+
+\begin{lemma}[Corner identity]\label{lem:corner}
+For axes $\mu_1<\mu_2<\mu_3$, the equator of the cube at $x$ that avoids the corners $x$ and
+$x+\mathbf e_{\mu_1}+\mathbf e_{\mu_2}+\mathbf e_{\mu_3}$ has angle
+$\mathcal B_{\mu_2\mu_3}(x)-\mathcal B_{\mu_1\mu_3}(x)+\mathcal B_{\mu_1\mu_2}(x)$ modulo $2\pi$.
+\end{lemma}
+\begin{proof}
+The equator bounds the union of the three faces of the cube that meet at $x$ (Stokes' theorem for
+the abelian field). The signs are the induced orientations. The verifier checks the identity exactly
+on a random $\mathbb Z_6$ field on $(\mathbb Z/3)^4$.
+\end{proof}
+
+\begin{proposition}\label{prop:frustration}
+There are no signs $\varsigma_{\mu\nu}\in\{\pm1\}$, $0\le\mu<\nu\le3$, with
+$|\varsigma_{\mu_2\mu_3}-\varsigma_{\mu_1\mu_3}+\varsigma_{\mu_1\mu_2}|=3$ for all four triples
+$\mu_1<\mu_2<\mu_3$ in $\{0,1,2,3\}$. At most two of the four conditions hold simultaneously.
+\leanline{\lean{Sun.Envelope3D.frustration_4d_abelian}}
+\end{proposition}
+\begin{proof}
+The conditions say $\varsigma_{\mu_2\mu_3}=-\varsigma_{\mu_1\mu_3}=\varsigma_{\mu_1\mu_2}$. The triples
+$012$ and $013$ force $\varsigma_{02}=\varsigma_{03}=-\varsigma_{01}$, and $023$ forces
+$\varsigma_{02}=-\varsigma_{03}$, a contradiction. Lean decides the statement over all $2^6$
+assignments, and the verifier also finds that the maximum number of conditions holding is $2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:envelope}(d)]
+Suppose every plaquette angle lies in $\{\pm\frac\pi3\}$ and every equator equals $-1$. At a site $x$
+let $\varsigma_{\mu\nu}$ be the sign of $\mathcal B_{\mu\nu}(x)$. By Lemma~\ref{lem:corner} the equator
+angle of the corner cube in axes $\mu_1<\mu_2<\mu_3$ is
+$\frac\pi3(\varsigma_{\mu_2\mu_3}-\varsigma_{\mu_1\mu_3}+\varsigma_{\mu_1\mu_2})$. This lies in
+$\{\pm\frac\pi3,\pm\pi\}$, and it equals $\pi$ modulo $2\pi$ only if the absolute value of the bracket
+is $3$. All four corner cubes at $x$ would need this, which Proposition~\ref{prop:frustration} excludes.
+\end{proof}
+
+So the mechanism of Proposition~\ref{prop:z6} has no abelian four-dimensional analogue. The floor of
+Theorem~\ref{thm:envelope}(a) for $D=4$ is $-18$. The most negative four-dimensional value known to us
+is $\Delta_4/|\Lambda|=-\frac{448}{27}=-16.59\ldots$, for the constant $\mathbb Z_2$ flux through the
+dual planes $01$ and $23$~\cite[Thm.~4]{EnP1}. Whether $-18$ is attained, by abelian fields of
+another pattern or by non-abelian fields, is open.
+
+%======================================================================
+\section{Exploratory numerics (not part of the verification)}\label{sec:numerics}
+%======================================================================
+Floating-point searches in the source project (L-BFGS-B over six independent traceless Hermitian
+exponentials, NumPy and SciPy, seed $41173$) guided this work. Their reported maxima are
+$\sqrt2r/P=1.00000000000$ in ranks $4$ and $5$ ($30$ starts each). The gap $(\Sh-2\Sf)$ equals
+$2-\frac2N$ to the reported precision for odd $N\le17$, and it is $1.90589776912>\frac{36}{19}$ at
+$N=19$. The normalised cubic ratio is $1.00000000000$ in ranks $4,5,19,42$. These are observations
+of optimisation runs without any claim of global convergence. They are not upper bounds and
+are not used anywhere in the proofs.
+
+%======================================================================
+\section{Verification layers}\label{sec:verification}
+%======================================================================
+\paragraph{Layer 1: Lean.} \path{lean/m4-qcd-gap-su4/} is a byte-identical copy of the source project
+(SHA-256 match for all $45$ shipped files). It uses Lean~4.36.0 and Mathlib v4.36.0 (commit
+\texttt{fc4f59e5}), with $34$ modules in \path{Sun/} and $5$ in \path{ThreeCube/}. A fresh
+\texttt{lake build} with the project build directory removed completes $6484$ jobs without warnings.
+The shipped \texttt{audit.py} regenerates \path{Audit.lean} byte-identically, and
+\texttt{lake env lean Audit.lean} prints the axioms of all $300$ theorems of \path{Sun/}. Of these,
+$299$ depend exactly on \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}, and
+\lean{Sun.Envelope3D.frustration_4d_abelian} depends on no axiom. A scan of all $41$
+\texttt{.lean} files with comments stripped finds no \lean{sorry}, \lean{admit},
+\lean{native_decide}, \lean{ofReduceBool}, \lean{trustCompiler} or \texttt{axiom} declaration.
+Raw and normalised scales are distinct in Lean. \lean{Hex.Sf}, \lean{Hex.Sh}, \lean{Hex.R} are raw,
+and \lean{Hex.faces}, \lean{Hex.equators}, \lean{Hex.defect}, \lean{Hex.pairs} are normalised.
+
+\paragraph{Layer 2: zero-float verifier.} \path{src/verify_zero_float.py} with \path{src/exact_core.py}
+uses integers, fractions, Gaussian-rational unitary matrices, Eisenstein integers $\mathbb Z[\omega]$,
+formal multiquadratic rings for $\sqrt3$ and $\sqrt{46}$, and \texttt{mpmath.iv} intervals at $55$
+digits for transcendental signs. An AST audit of all $3$ Python files in \path{src/} and \path{tests/}
+finds $0$ \texttt{float()} calls, $0$ float or complex literals and $0$ imports of
+\texttt{numpy}, \texttt{math}, \texttt{cmath} or \texttt{scipy}, i.e.\ $\mathrm{AST}=(0,0,0)$. The
+full run performs $95$ labelled checks in about seven seconds, all passing:
+\begin{itemize}
+\item \emph{Theorem~\ref{thm:qcd}:} Lemmas~\ref{lem:pair}--\ref{lem:window} on random exact $\SU(3)$
+  pairs (including $60$ pairs in the window $4\le\kappa\le\frac92$), the scalar steps of the
+  contradiction as exact identities, the witness $\Omega(\frac{j\pi}3)$ in $\mathbb Q(\sqrt3)[i]$, and
+  $\Sh-2\Sf\le\frac43$ on $150$ random and near-extremal non-commuting six-tuples.
+\item \emph{Theorem~\ref{thm:profile}:} the trigonometric identity, a bisection enclosure of $s_*$ of width
+  $2^{-140}$, $\theta_*$, $F(\frac{2\pi}3)=9\cos\frac\pi9-\frac{15}2$, both witnesses, the reduction
+  identity, $400$ random and near-witness $\U(1)$ tuples, and $F(\pi-\frac\pi N)>2-\frac2N$ for odd
+  $N=5,\dots,19$.
+\item \emph{Theorem~\ref{thm:singular}:} Lemma~\ref{lem:shape} on random non-commuting pairs for $N\le6$,
+  the finite-step bound $\cQ\le1$ for $N\le5$, the polynomial certificate, the cosine budget, the
+  rank-six witness both from the formula and from the $\SU(6)$ matrices over $\mathbb Q[\sqrt{46}]$, and
+  the $O(t^2)$ approach to the singular limit along exact $\SU(N)$ Cayley curves with $[H,U]\ne0$.
+\item \emph{Theorem~\ref{thm:envelope}:} the scalar floor, and both crystals on the full lattices
+  $(\mathbb Z/4)^3$ and $(\mathbb Z/8)^3$. Each lattice field is checked for plaquettes, edge stars,
+  monopole charges, $m$, $\mathfrak d_{\mathbf l}=0$ and the current $\mathcal J_{\mathbf l}=0$ in $\mathbb Q[\sqrt3]$, for
+  rectangles and chairs as explicit six-cycles, equators, and $\Delta_3/|\Lambda|$. On $(\mathbb
+  Z/8)^3$ the value is recomputed spectrally from $\varpi_4,\varpi_6$, obtained as
+  $\Tr\mathbb A^4=\sum_{x,y}|(\mathbb A^2)_{xy}|^2$ and
+  $\Tr\mathbb A^6=\sum_{x,y}|(\mathbb A^3)_{xy}|^2$ in exact integers. The checks also cover the $\SU(2)$ and
+  $\SU(4)$ embeddings, perturbed and random fields with $\Delta_3/|\Lambda|\ge-\frac92$,
+  Lemma~\ref{lem:corner}, all $64$ sign assignments, and $-\frac{448}{27}$ on $(\mathbb Z/4)^4$.
+\end{itemize}
+Checks on random group elements and random fields are labelled sample-based. They are exact
+evidence for statements proved in Lean or in the text, not proofs.
+
+\paragraph{Layer 3: tests.} \path{tests/test_zero_float.py} has $30$ tests, all passing under
+\texttt{pytest -W error}. They include cross-checks of the Python crystal against the Lean definitions
+and negative controls: a non-special pair, the even-rank gap $2>\frac43$, a flipped crystal link, and
+the rank-three failure of the word-only bound.
+
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.6\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
+\caption{Statement-to-artifact map. Every Lean name is a theorem of the project; ``Py'' refers to
+exact verifier checks; ``paper'' marks steps proved in the text only.}\label{tab:lean}\\
+\toprule
+Statement & Lean theorems & Other\\
+\midrule\endfirsthead
+\toprule
+Statement & Lean theorems & Other\\
+\midrule\endhead
+\bottomrule\endfoot
+Thm~\ref{thm:qcd} & \lean{Sun.qcd_gap}, \lean{Sun.qcd_maximum}, \lean{Sun.Cube.qcd_maximum}, \lean{Sun.QCD.diagonal_maximum} & Py S1\\
+Lemma~\ref{lem:pair} & \lean{Sun.QCD.det_pair}, \lean{Sun.QCD.adj_pair}, \lean{Sun.QCD.adj_su}, \lean{Sun.QCD.det_mod}, \lean{Sun.QCD.chord_det} & Py\\
+Lemma~\ref{lem:adj} & \lean{Sun.QCD.adj_trace}, \lean{Sun.QCD.det_shift}, \lean{Sun.QCD.adj_norm}, \lean{Sun.QCD.adj_bound}, \lean{Sun.QCD.adj_polar}, \lean{Sun.QCD.adj_lip} & Py\\
+Lemma~\ref{lem:window} & \lean{Sun.QCD.pair_bounds}, \lean{Sun.QCD.two_pairs} & Py\\
+Proof of Thm~\ref{thm:qcd} & \lean{Sun.QCD.weighted}, \lean{Sun.QCD.spread}, \lean{Sun.QCD.separate}, \lean{Sun.QCD.exclude}, \lean{Sun.QCD.signs}, \lean{Sun.QCD.raw}, \lean{Sun.special_inv}, \lean{Sun.Hex.rot_SU}, \lean{Sun.Hex.repole_SU}, \lean{Sun.Hex.rot_Sh}, \lean{Sun.Hex.repole_actions}, \lean{Sun.Hex.least_word} & Py\\
+Prop.~\ref{prop:diag} & \lean{Sun.QCD.channel_su}, \lean{Sun.QCD.channel_word}, \lean{Sun.QCD.channel_cost}, \lean{Sun.QCD.torus_diag}, \lean{Sun.QCD.torus_actions}, \lean{Sun.QCD.diagonal_maximum} & ---\\
+Thm~\ref{thm:profile}, maximum & \lean{Sun.Profile.maximum}, \lean{Sun.Profile.upper}, \lean{Sun.Profile.formula}, \lean{Sun.Profile.word}, \lean{Sun.Profile.scalar}, \lean{Sun.Profile.parametrization}, \lean{Sun.Profile.zero_witness}, \lean{Sun.Profile.winding_witness} & Py S2\\
+Reduction, equalisation & \lean{Sun.Profile.score_rot}, \lean{Sun.Profile.triad_rot}, \lean{Sun.Profile.score_boundary}, \lean{Sun.Profile.boundary_le}, \lean{Sun.Profile.interior}, \lean{Sun.Profile.phase_sq}, \lean{Sun.Profile.phase_tri}, \lean{Sun.Profile.phase_score}, \lean{Sun.Profile.slice_eq}, \lean{Sun.Profile.slice_exclude}, \lean{Sun.Profile.feasible_rot}, \lean{Sun.Profile.compact}, \lean{Sun.Profile.near}, \lean{Sun.Profile.prod_cos}, \lean{Sun.Profile.peak_eq}, \lean{Sun.Profile.attain}, \lean{Sun.Profile.on_diag}, \lean{Sun.Profile.equalize}, \lean{Sun.Profile.balanced} & Py (identity)\\
+Threshold, wrapping & \lean{Sun.Profile.poly_mono}, \lean{Sun.Profile.branch_mono}, \lean{Sun.Profile.trig}, \lean{Sun.Profile.critical}, \lean{Sun.Profile.wrap}, \lean{Sun.Profile.sum_cos}, \lean{Sun.Profile.even_bound}, \lean{Sun.Profile.odd_bound}, \lean{Sun.Profile.faces_bound} & Py\\
+Word-only obstruction & \lean{Sun.Profile.word_only_obstruction} & Py, $N\le19$\\
+Lemma~\ref{lem:shape}, Thm~\ref{thm:singular}(a) & \lean{Sun.Singular.family_su}, \lean{Sun.Singular.gram_id}, \lean{Sun.Singular.shape_R}, \lean{Sun.Singular.shape_P}, \lean{Sun.Singular.cancel}, \lean{Sun.Singular.i_gram}, \lean{Sun.Singular.regular_zero}, \lean{Sun.Singular.product_limit}, \lean{Sun.Singular.exp_diag}, \lean{Sun.Singular.flow_inv}, \lean{Sun.Singular.flow_su} & Py S3\\
+Prop.~\ref{prop:matrix} & \lean{Sun.Singular.scalar_subset}, \lean{Sun.Singular.change_basis}, \lean{Sun.Singular.ratio_le}, \lean{Sun.Singular.matrix_upper}, \lean{Sun.Singular.matrix_sup}, \lean{Sun.Singular.unitary_log}, \lean{Sun.Singular.unitary_basis}, \lean{Sun.Singular.diag_det}, \lean{Sun.Singular.diag_action}, \lean{Sun.Singular.conj_det}, \lean{Sun.Singular.conj_trace}, \lean{Sun.Singular.pair_test}, \lean{Sun.Singular.symmetric_test}, \lean{Sun.Singular.entries}, \lean{Sun.Singular.mass_entries}, \lean{Sun.Singular.off_diagonal} & ---\\
+Prop.~\ref{prop:phase}, Thm~\ref{thm:singular}(b) & \lean{Sun.Singular.budget}, \lean{Sun.Singular.range_loss}, \lean{Sun.Singular.imbalance}, \lean{Sun.Singular.disc}, \lean{Sun.Singular.quadratic}, \lean{Sun.Singular.compression}, \lean{Sun.Singular.cis_sum}, \lean{Sun.Singular.quotient_le}, \lean{Sun.Singular.bounded}, \lean{Sun.Singular.pad}, \lean{Sun.Singular.endpoint}, \lean{Sun.Singular.maximum}, \lean{Sun.Singular.six_witness}, \lean{Sun.Singular.phase}, \lean{Sun.Singular.matrix_phase} & Py\\
+Prop.~\ref{prop:finite}, Thm~\ref{thm:singular}(c) & \lean{Sun.Singular.close_polygon}, \lean{Sun.Singular.split_chord}, \lean{Sun.Singular.energy_range}, \lean{Sun.Singular.phi_lower}, \lean{Sun.Singular.chord_bound}, \lean{Sun.Singular.algebra}, \lean{Sun.Singular.finite_bound}, \lean{Sun.Singular.eventually_positive}, \lean{Sun.Singular.family_lub}, \lean{Sun.Singular.finite_phase}, \lean{Sun.Singular.finite_product} & Py\\
+Lemma~\ref{lem:floor} & \lean{Sun.Envelope3D.envelope_lower_bound}, \lean{Sun.Envelope3D.envelope_lower_bound_attained}, \lean{Sun.Envelope3D.envelope_lower_bound_dim} & Py S4\\
+Thm~\ref{thm:envelope}(a), lattice part & --- (uses \lean{Sun.Hex.linear}, \lean{Sun.Cube.faces}, \lean{Sun.Cube.equators}) & paper; Py (random fields)\\
+Prop.~\ref{prop:z6} & \lean{Sun.Envelope3D.z6_all_plaquettes_pm_pi_over_3}, \lean{Sun.Envelope3D.z6_edge_star_balanced}, \lean{Sun.Envelope3D.z6_all_equators_pi}, \lean{Sun.Envelope3D.z6_monopole_crystal_D3_eq} & paper (bookkeeping); Py, $L=4,8$\\
+Prop.~\ref{prop:z2} & \lean{Sun.Envelope3D.z2_edge_star_balanced}, \lean{Sun.Envelope3D.z2_all_equators_neg_one}, \lean{Sun.Envelope3D.z2_crystal_D3_eq} & paper (bookkeeping); Py, $L=4,8$\\
+Lemma~\ref{lem:corner} & --- & paper; Py\\
+Prop.~\ref{prop:frustration}, Thm~\ref{thm:envelope}(d) & \lean{Sun.Envelope3D.frustration_4d_abelian} & Py (64 cases)\\
+\end{longtable}}
+
+\noindent The table lists all $135$ theorems of the $17$ new modules of \path{Sun/}; the
+handoff document lists them again by file.
+Each name occurs exactly once among the theorem rows, except \lean{Sun.QCD.diagonal_maximum}, which
+appears both as the attainment in Theorem~\ref{thm:qcd} and in Proposition~\ref{prop:diag}. Lean
+proves inequalities with explicit constants and explicit witnesses. The passage to ``least
+constants'' is the immediate combination of an upper bound with an attaining or strict witness.
+
+%======================================================================
+\section{What is not proved}\label{sec:scope}
+%======================================================================
+\begin{itemize}
+\item \emph{Unrestricted product constants in ranks four and five.} Theorem~\ref{thm:singular} is
+  sharp only inside the family $(X^{-1},I,X,U,U,U)$. The unrestricted $C(\SU(4))$ remains in
+  $[4\sqrt2,4\sqrt{7/3}]$ and $C(\SU(5))$ in $[4\sqrt{5/2},4\sqrt{13/4}]$. The first unrestricted
+  breakdown rank of $C=4\sqrt{N/2}$ is one of $4$, $5$, $6$. The exact $\Phi_N$ for $N\ge6$ is not
+  determined. We give only the certified lower bound $1.00012866\ldots$
+\item \emph{Odd ranks five and beyond.} $M_{\SU(N)}$ for odd $N\ge5$ is open. In particular, for
+  $5\le N\le17$ we know only $2-\frac2N\le M_{\SU(N)}\le1+\cos\frac\pi N$, and the first odd rank
+  in which $M_{\SU(N)}>2-\frac2N$ is not known (it is at most $19$~\cite{EnP2}).
+  Theorem~\ref{thm:profile} shows that the word constraint alone does not decide these ranks.
+\item \emph{Cubic constants.} $K(\SU(N))$ for $N\ge4$ and the minimal unrestricted breakdown rank of
+  $K=\frac2{3\sqrt3}\sqrt{N/2}$ (known to be at most $43$~\cite{EnP2}) are open.
+\item \emph{Four-dimensional envelope.} The minimum of $\Delta_4/|\Lambda|$ over non-abelian fields,
+  and over abelian fields not covered by Theorem~\ref{thm:envelope}(d), is open; we know only
+  $-18\le\min\Delta_4/|\Lambda|\le-\frac{448}{27}$. Theorem~\ref{thm:envelope}(d) excludes one abelian
+  pattern and is not a lower bound above $-18$.
+\item \emph{Formalisation boundary.} For Theorem~\ref{thm:envelope}, Lean certifies the scalar floor,
+  the crystal combinatorics on the periodic cell, and the final arithmetic. The lattice
+  bookkeeping is a paper proof combining~\cite[Thm.~1]{EnP1} and~\cite{EnP2}, with exact computational
+  checks on $(\mathbb Z/4)^3$ and $(\mathbb Z/8)^3$. This bookkeeping consists of periodic extension,
+  the loop and cube counts, identity \eqref{eq:eom} and the spectral reading for $L\ge8$.
+  Lemma~\ref{lem:corner} is likewise a paper proof with exact checks. The
+  exploratory searches of Section~\ref{sec:numerics} are not verification.
+\item \emph{Continuum.} All statements concern single cubes or finite periodic lattices, with
+  constants that are not uniform in any scaling limit. The paper does not construct a
+  four-dimensional continuum Yang--Mills theory. It does not prove a mass gap or the
+  Osterwalder--Schrader axioms, and it does not address the M4 continuum programme, M5, or the Clay
+  Millennium problem.
+\end{itemize}
+
+%======================================================================
+\section{Open problems}\label{sec:open}
+%======================================================================
+\begin{enumerate}
+\item Determine $M_{\SU(5)}$. Which additional constraints beyond the word determinant must
+  an odd-rank argument use (Theorem~\ref{thm:profile})?
+\item Is $C(\SU(4))=4\sqrt2$? Theorem~\ref{thm:singular} rules out the two-matrix family as a source of
+  violations below rank six. Find the exact $\Phi_6$ and an optimiser.
+\item Determine $\min\Delta_4/|\Lambda|$. Is the floor $-18$ attained by a non-abelian field?
+\item Classify the three-dimensional fields with $\Delta_3/|\Lambda|=-\frac92$. Do they all have
+  $m=\frac12$, balanced stars and equators $-1$, as the equality analysis suggests?
+\end{enumerate}
+
+\paragraph{Acknowledgements and tools.} The Lean development, the searches that guided it and the
+drafting of this text were carried out with AI assistance. The author is responsible for the
+content. All claims rest on the Lean proofs and the exact verifier described above.
+
+{\small
+\begin{thebibliography}{99}
+\bibitem{Wilson1974} K.~G.~Wilson, \emph{Confinement of quarks}, Phys.\ Rev.\ D \textbf{10} (1974), 2445--2459.
+\bibitem{Luscher1982} M.~L\"uscher, \emph{Topology of lattice gauge fields}, Commun.\ Math.\ Phys.\ \textbf{85} (1982), 39--48.
+\bibitem{Balaban1985} T.~Ba{\l}aban, \emph{Propagators and renormalization transformations for lattice gauge theories.\ I},
+Commun.\ Math.\ Phys.\ \textbf{95} (1984), 17--40.
+\bibitem{Balaban1989} T.~Ba{\l}aban, \emph{Large field renormalization.\ I.\ The basic step of the $\mathbf R$ operation},
+Commun.\ Math.\ Phys.\ \textbf{122} (1989), 175--202.
+\bibitem{DeGrandToussaint1980} T.~A.~DeGrand and D.~Toussaint, \emph{Topological excitations and Monte Carlo simulation
+of Abelian gauge theory}, Phys.\ Rev.\ D \textbf{22} (1980), 2478--2489.
+\bibitem{Wilkins1944} J.~E.~Wilkins, Jr., \emph{A note on skewness and kurtosis}, Ann.\ Math.\ Statist.\ \textbf{15} (1944), 333--335.
+\bibitem{Dalen1987} J.~Dal\'en, \emph{Algebraic bounds on standardized sample moments}, Statist.\ Probab.\ Lett.\
+\textbf{5} (1987), 329--331.
+\bibitem{EnP1} L.~Eriksson, \emph{Sharp non-abelian $\SU(2)$ three-cube spectral-curvature inequality, abelian
+zero-monopole dichotomy, exact $d$-dimensional Yang--Mills equation-of-motion deficit, and critical 4D
+non-perturbative block-decimation monotonicity}, AIRR preprint\newline \texttt{ARR-2026-4A9TXTTCS18BWV2A} (December 2026).
+\bibitem{EnP2} L.~Eriksson, \emph{Exact $\U(N)$ and QCD $\SU(3)$ three-cube constants, a universal $8/3$ ratio, and
+the high-rank breakdown of the $\SU(2)$ embedding at $\SU(6)$, $\SU(19)$ and $\SU(43)$}, AIRR preprint\newline
+\texttt{ARR-2026-211HGS5FG89JF8SQ} (December 2026).
+\bibitem{Lean4} L.~de~Moura and S.~Ullrich, \emph{The Lean~4 theorem prover and programming language}, in: Automated
+Deduction -- CADE~28, Lecture Notes in Comput.\ Sci.\ \textbf{12699}, Springer (2021), 625--635.
+\bibitem{Mathlib} The mathlib Community, \emph{The Lean mathematical library}, in: Proc.\ 9th ACM SIGPLAN Int.\ Conf.\
+on Certified Programs and Proofs (CPP 2020), 367--381.
+\end{thebibliography}}
+\end{document}
